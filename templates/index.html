@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Chatbot</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .chat-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .header h1 {
+            color: #2d3748;
+            font-weight: 600;
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        .header p {
+            color: #718096;
+            font-size: 14px;
+        }
+        .user-badge {
+            display: inline-block;
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            padding: 6px 12px;
+            border-radius: 15px;
+            margin-top: 10px;
+            font-size: 12px;
+            font-weight: 500;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: rgba(247, 250, 252, 0.5);
+            border-radius: 15px;
+            border: 1px solid rgba(226, 232, 240, 0.5);
+        }
+        .chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(160, 174, 192, 0.5);
+            border-radius: 2px;
+        }
+        .message {
+            margin-bottom: 12px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 80%;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        .user-message {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        .bot-message {
+            background: white;
+            color: #2d3748;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            margin-right: auto;
+        }
+        .message-time {
+            font-size: 11px;
+            opacity: 0.6;
+            margin-top: 4px;
+            text-align: right;
+        }
+        .bot-badge, .user-badge-msg {
+            font-size: 10px;
+            opacity: 0.6;
+            font-weight: 400;
+            display: block;
+            margin-top: 2px;
+        }
+        .user-message-container {
+            display: flex;
+            justify-content: flex-end;
+            align-items: flex-end;
+            margin-bottom: 8px;
+            gap: 8px;
+        }
+        .bot-message-container {
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-end;
+            margin-bottom: 8px;
+            gap: 8px;
+        }
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+            flex-shrink: 0;
+        }
+        .user-avatar {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+        .bot-avatar {
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+        }
+        .input-container {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        #messageInput {
+            flex: 1;
+            padding: 14px 18px;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 25px;
+            font-size: 14px;
+            background: white;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        #messageInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        #sendButton {
+            padding: 14px 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        #sendButton:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        #nameModal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(45, 55, 72, 0.8);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .modal-content h2 {
+            color: #2d3748;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .modal-content p {
+            color: #718096;
+            margin-bottom: 20px;
+        }
+        .modal-input {
+            padding: 12px 16px;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 12px;
+            margin: 10px;
+            font-size: 14px;
+            width: 220px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .modal-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .modal-button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .modal-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="header">
+            <h1>NEXUS AI</h1>
+            <p>Your intelligent companion</p>
+            <div id="userBadge" class="user-badge" style="display:none;">
+                <span id="userName"></span>
+            </div>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="bot-message-container">
+                <div class="avatar bot-avatar">N</div>
+                <div class="message bot-message">
+                    Hello! I'm NEXUS, your AI assistant. How can I help you today?
+                    <div class="message-time">now</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="input-container">
+            <input type="text" id="messageInput" placeholder="Type your message here..." onkeypress="handleKeyPress(event)">
+            <button id="sendButton" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <!-- Name Input Modal -->
+    <div id="nameModal">
+        <div class="modal-content">
+            <h2>Welcome to NEXUS AI</h2>
+            <p>What should I call you?</p>
+            <input type="text" id="nameInput" class="modal-input" placeholder="Enter your name" onkeypress="handleNameKeyPress(event)">
+            <br>
+            <button onclick="setUserName()" class="modal-button">Start Chatting</button>
+        </div>
+    </div>
+
+    <script>
+        let currentUserName = '';
+
+        function addMessage(message, isUser) {
+            const chatMessages = document.getElementById('chatMessages');
+            const containerDiv = document.createElement('div');
+            containerDiv.className = isUser ? 'user-message-container' : 'bot-message-container';
+            
+            // Create avatar
+            const avatarDiv = document.createElement('div');
+            avatarDiv.className = `avatar ${isUser ? 'user-avatar' : 'bot-avatar'}`;
+            avatarDiv.textContent = isUser ? currentUserName.charAt(0).toUpperCase() : 'N';
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+            
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', {hour: '2-digit', minute:'2-digit', hour12: false});
+            
+            messageDiv.innerHTML = `${message}<div class="message-time">${timeStr}</div>`;
+            
+            if (isUser) {
+                containerDiv.appendChild(messageDiv);
+                containerDiv.appendChild(avatarDiv);
+            } else {
+                containerDiv.appendChild(avatarDiv);
+                containerDiv.appendChild(messageDiv);
+            }
+            chatMessages.appendChild(containerDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function setUserName() {
+            const nameInput = document.getElementById('nameInput');
+            const userName = nameInput.value.trim();
+            
+            if (userName) {
+                currentUserName = userName;
+                document.getElementById('userName').textContent = userName;
+                document.getElementById('userBadge').style.display = 'inline-block';
+                document.getElementById('nameModal').style.display = 'none';
+                
+                // Send welcome message to backend
+                fetch('/set_name', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name: userName })
+                });
+                
+                addMessage(`Nice to meet you, ${userName}! I'm NEXUS, ready to help with chat, time, math, and opening apps!`, false);
+            }
+        }
+
+        function handleNameKeyPress(event) {
+            if (event.key === 'Enter') {
+                setUserName();
+            }
+        }
+
+        // Show name modal on page load
+        window.onload = function() {
+            document.getElementById('nameInput').focus();
+        };
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            addMessage(message, true);
+            input.value = '';
+            
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+                
+                const data = await response.json();
+                addMessage(data.response, false);
+            } catch (error) {
+                addMessage('Sorry, I encountered an error. Please try again.', false);
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+    </script>
+</body>
+</html>
